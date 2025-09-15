@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Prompt Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8f1ff 100%);
+            min-height: 100vh;
+            color: #2d3748;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 40px;
+            min-height: 100vh;
+        }
+
+        .main-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            height: fit-content;
+        }
+
+        .side-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            height: fit-content;
+            position: sticky;
+            top: 40px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #6B46C1;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header .icon {
+            font-size: 2.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #64748b;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Mode Toggle */
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 24px;
+            background: #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #6B46C1;
+        }
+
+        .toggle-switch .slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active .slider {
+            transform: translateX(26px);
+        }
+
+        /* Categories */
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .category-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .category-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .category-card.selected {
+            border-color: #6B46C1;
+            background: #f8faff;
+            box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
+        }
+
+        .category-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #6B46C1;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .category-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .category-content {
+            flex: 1;
+        }
+
+        .category-title {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .category-description {
+            font-size: 0.85rem;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* Specific category colors */
+        .category-creative .category-icon {
+            background: linear-gradient(135deg, #EC4899, #BE185D);
+            color: white;
+        }
+
+        .category-analytical .category-icon {
+            background: linear-gradient(135deg, #3B82F6, #1E40AF);
+            color: white;
+        }
+
+        .category-technical .category-icon {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white;
+        }
+
+        .category-educational .category-icon {
+            background: linear-gradient(135deg, #F59E0B, #D97706);
+            color: white;
+        }
+
+        .category-business .category-icon {
+            background: linear-gradient(135deg, #6366F1, #4338CA);
+            color: white;
+        }
+
+        .category-personal .category-icon {
+            background: linear-gradient(135deg, #06B6D4, #0891B2);
+            color: white;
+        }
+
+        /* Prompt Input */
+        .prompt-input-section {
+            margin-bottom: 40px;
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .prompt-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            background: #fafbfc;
+        }
+
+        .prompt-textarea:focus {
+            outline: none;
+            border-color: #6B46C1;
+            box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
+        }
+
+        .prompt-textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        /* Advanced Options */
+        .advanced-options {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .option-group {
+            margin-bottom: 20px;
+        }
+
+        .option-label {
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #374151;
+            display: block;
+        }
+
+        .option-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: white;
+            cursor: pointer;
+        }
+
+        .option-select:focus {
+            outline: none;
+            border-color: #6B46C1;
+        }
+
+        /* Sliders */
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .slider-value {
+            color: #6B46C1;
+            font-weight: 600;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #6B46C1;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #6B46C1;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Generate Button */
+        .generate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #6B46C1, #553C9A);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(107, 70, 193, 0.3);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Side Panel */
+        .side-panel-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .side-panel h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .side-panel-description {
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .output-placeholder {
+            text-align: center;
+            padding: 60px 20px;
+            color: #94a3b8;
+        }
+
+        .output-placeholder .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .output-placeholder p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .output-content {
+            display: none;
+        }
+
+        .generated-prompt {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #6B46C1;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            border-color: #6B46C1;
+            color: #6B46C1;
+        }
+
+        .action-btn.primary {
+            background: #6B46C1;
+            color: white;
+            border-color: #6B46C1;
+        }
+
+        .action-btn.primary:hover {
+            background: #553C9A;
+        }
+
+        /* Dark Mode */
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .main-panel,
+        body.dark-mode .side-panel {
+            background: #2d3748;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        body.dark-mode .category-card {
+            background: #374151;
+            border-color: #4a5568;
+        }
+
+        body.dark-mode .category-card.selected {
+            background: #553c9a20;
+        }
+
+        body.dark-mode .prompt-textarea,
+        body.dark-mode .option-select {
+            background: #374151;
+            border-color: #4a5568;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .advanced-options {
+            background: #374151;
+        }
+
+        body.dark-mode .generated-prompt,
+        body.dark-mode .stat-box {
+            background: #374151;
+            border-color: #4a5568;
+            color: #e2e8f0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 30px;
+                padding: 20px;
+            }
+            
+            .side-panel {
+                position: static;
+                order: -1;
+            }
+            
+            .categories-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-panel,
+            .side-panel {
+                padding: 25px;
+            }
+            
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Panel Principal -->
+        <div class="main-panel">
+            <!-- Header -->
+            <div class="header">
+                <h1>
+                    <span class="icon">✨</span>
+                    Super Prompt Generator
+                </h1>
+                <p>Transforma tus prompts simples en instrucciones detalladas y profesionales para obtener mejores resultados de la IA</p>
+                
+                <!-- Mode Toggle -->
+                <div class="mode-toggle">
+                    <span>🌞</span>
+                    <div class="toggle-switch" onclick="toggleDarkMode()">
+                        <div class="slider"></div>
+                    </div>
+                    <span>🌙</span>
+                    <span style="margin-left: 10px; font-size: 0.9rem; color: #64748b;">Modo Oscuro</span>
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="section">
+                <div class="section-title">
+                    <span>📂</span>
+                    Selecciona una Categoría
+                </div>
+                <p style="color: #64748b; margin-bottom: 20px; font-size: 0.95rem;">Elige una plantilla especializada para generar el mejor resultado</p>
+                
+                <div class="categories-grid">
+                    <div class="category-card category-creative" data-category="creative" onclick="selectCategory('creative')">
+                        <div class="category-icon">🎨</div>
+                        <div class="category-content">
+                            <div class="category-title">Creativo</div>
+                            <div class="category-description">Para escritura creativa, historias, contenido artístico</div>
+                        </div>
+                    </div>
+
+                    <div class="category-card category-analytical" data-category="analytical" onclick="selectCategory('analytical')">
+                        <div class="category-icon">📊</div>
+                        <div class="category-content">
+                            <div class="category-title">Analítico</div>
+                            <div class="category-description">Para análisis, investigación, datos</div>
+                        </div>
+                    </div>
+
+                    <div class="category-card category-technical" data-category="technical" onclick="selectCategory('technical')">
+                        <div class="category-icon">⚙️</div>
+                        <div class="category-content">
+                            <div class="category-title">Técnico</div>
+                            <div class="category-description">Para programación, ingeniería, soluciones técnicas</div>
+                        </div>
+                    </div>
+
+                    <div class="category-card category-educational" data-category="educational" onclick="selectCategory('educational')">
+                        <div class="category-icon">📚</div>
+                        <div class="category-content">
+                            <div class="category-title">Educativo</div>
+                            <div class="category-description">Para explicaciones, tutoriales, enseñanza</div>
+                        </div>
+                    </div>
+
+                    <div class="category-card category-business selected" data-category="business" onclick="selectCategory('business')">
+                        <div class="category-icon">💼</div>
+                        <div class="category-content">
+                            <div class="category-title">Empresarial</div>
+                            <div class="category-description">Para estrategia, marketing, negocios</div>
+                        </div>
+                    </div>
+
+                    <div class="category-card category-personal" data-category="personal" onclick="selectCategory('personal')">
+                        <div class="category-icon">👤</div>
+                        <div class="category-content">
+                            <div class="category-title">Personal</div>
+                            <div class="category-description">Para consejos, productividad, desarrollo personal</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prompt Input -->
+            <div class="section prompt-input-section">
+                <div class="section-title">
+                    <span>✍️</span>
+                    Tu Prompt Original
+                </div>
+                <p style="color: #64748b; margin-bottom: 15px; font-size: 0.95rem;">Escribe tu prompt simple aquí. Será transformado en una instrucción detallada</p>
+                
+                <div class="input-container">
+                    <textarea 
+                        class="prompt-textarea" 
+                        id="originalPrompt"
+                        placeholder="Ejemplo: Escribe un artículo sobre inteligencia artificial..."
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Advanced Options -->
+            <div class="advanced-options">
+                <div class="section-title" style="margin-bottom: 20px; font-size: 1rem;">
+                    <span>⚡</span>
+                    Opciones Avanzadas
+                </div>
+
+                <div class="option-group">
+                    <label class="option-label">Modelo de IA objetivo:</label>
+                    <select class="option-select" id="aiModel">
+                        <option value="chatgpt">ChatGPT (OpenAI)</option>
+                        <option value="gemini">Gemini (Google)</option>
+                        <option value="claude">Claude (Anthropic)</option>
+                        <option value="copilot">Copilot (Microsoft)</option>
+                        <option value="general">Universal</option>
+                    </select>
+                </div>
+
+                <div class="option-group">
+                    <label class="option-label">Formato de salida:</label>
+                    <select class="option-select" id="outputFormat">
+                        <option value="detailed">Respuesta detallada</option>
+                        <option value="stepbystep">Paso a paso</option>
+                        <option value="list">Lista estructurada</option>
+                        <option value="table">Formato tabla</option>
+                        <option value="code">Con ejemplos de código</option>
+                        <option value="creative">Creativo y narrativo</option>
+                    </select>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Nivel de complejidad:</span>
+                        <span class="slider-value" id="complexityValue">7</span>
+                    </div>
+                    <input type="range" class="slider" id="complexitySlider" min="1" max="10" value="7">
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Nivel de detalle:</span>
+                        <span class="slider-value" id="detailValue">8</span>
+                    </div>
+                    <input type="range" class="slider" id="detailSlider" min="1" max="10" value="8">
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button class="generate-btn" onclick="generateSuperPrompt()">
+                <span>✨</span>
+                Generar Super Prompt
+            </button>
+        </div>
+
+        <!-- Panel Lateral -->
+        <div class="side-panel">
+            <div class="side-panel-header">
+                <h2>
+                    <span>🚀</span>
+                    Super Prompt Generado
+                </h2>
+                <p class="side-panel-description">Tu prompt transformado con estructura profesional aparecerá aquí</p>
+            </div>
+
+            <div class="output-placeholder" id="outputPlaceholder">
+                <div class="icon">📝</div>
+                <p>Escribe un prompt y selecciona "Generar" para comenzar</p>
+            </div>
+
+            <div class="output-content" id="outputContent">
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <span class="stat-number" id="wordCount">0</span>
+                        <div class="stat-label">Palabras</div>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-number" id="charCount">0</span>
+                        <div class="stat-label">Caracteres</div>
+                    </div>
+                </div>
+
+                <div class="generated-prompt" id="generatedPrompt"></div>
+
+                <div class="action-buttons">
+                    <button class="action-btn primary" onclick="copyToClipboard()">
+                        <span>📋</span>
+                        Copiar
+                    </button>
+                    <button class="action-btn" onclick="downloadPrompt()">
+                        <span>💾</span>
+                        Descargar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let selectedCategory = 'business';
+        let isDarkMode = false;
+
+        // Plantillas de categorías
+        const categoryTemplates = {
+            creative: {
+                role: 'Escritor Creativo y Artista de Palabras',
+                description: 'especializado en narrativa, storytelling y contenido artístico',
+                instructions: [
+                    'Utiliza técnicas narrativas avanzadas',
+                    'Incorpora elementos sensoriales y emotivos',
+                    'Desarrolla personajes y ambientaciones ricas',
+                    'Emplea recursos literarios como metáforas y simbolismos',
+                    'Mantén un tono envolvente y cautivador'
+                ]
+            },
+            analytical: {
+                role: 'Analista de Datos y Investigador',
+                description: 'especializado en análisis crítico, investigación y interpretación de información',
+                instructions: [
+                    'Presenta datos y estadísticas relevantes',
+                    'Utiliza metodología de análisis rigurosa',
+                    'Incluye múltiples perspectivas y variables',
+                    'Proporciona conclusiones basadas en evidencia',
+                    'Estructura la información de forma lógica y clara'
+                ]
+            },
+            technical: {
+                role: 'Experto Técnico y Desarrollador Senior',
+                description: 'especializado en soluciones técnicas, programación y implementación',
+                instructions: [
+                    'Incluye ejemplos de código cuando sea apropiado',
+                    'Explica conceptos técnicos de forma clara',
+                    'Proporciona soluciones paso a paso',
+                    'Considera mejores prácticas y estándares',
+                    'Aborda posibles problemas y optimizaciones'
+                ]
+            },
+            educational: {
+                role: 'Educador y Pedagogo Especializado',
+                description: 'experto en enseñanza, explicaciones claras y aprendizaje efectivo',
+                instructions: [
+                    'Estructura el contenido de lo simple a lo complejo',
+                    'Utiliza analogías y ejemplos cotidianos',
+                    'Incluye ejercicios prácticos y actividades',
+                    'Proporciona resúmenes y puntos clave',
+                    'Adapta el lenguaje al nivel del estudiante'
+                ]
+            },
+            business: {
+                role: 'Consultor Empresarial y Estratega de Negocios',
+                description: 'especializado en estrategia empresarial, marketing y crecimiento',
+                instructions: [
+                    'Enfoca en objetivos y ROI medibles',
+                    'Considera el mercado y la competencia',
+                    'Proporciona recomendaciones accionables',
+                    'Incluye análisis de riesgos y oportunidades',
+                    'Estructura propuestas de valor claras'
+                ]
+            },
+            personal: {
+                role: 'Coach Personal y Consejero de Desarrollo',
+                description: 'especializado en desarrollo personal, productividad y bienestar',
+                instructions: [
+                    'Ofrece consejos prácticos y aplicables',
+                    'Considera la situación personal individual',
+                    'Incluye estrategias de implementación',
+                    'Proporciona motivación y apoyo',
+                    'Sugiere herramientas y recursos útiles'
+                ]
+            }
+        };
+
+        // Event Listeners
+        document.getElementById('complexitySlider').addEventListener('input', function(e) {
+            document.getElementById('complexityValue').textContent = e.target.value;
+        });
+
+        document.getElementById('detailSlider').addEventListener('input', function(e) {
+            document.getElementById('detailValue').textContent = e.target.value;
+        });
+
+        // Funciones principales
+        function selectCategory(category) {
+            // Remover selección anterior
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Seleccionar nueva categoría
+            document.querySelector(`[data-category="${category}"]`).classList.add('selected');
+            selectedCategory = category;
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            document.querySelector('.toggle-switch').classList.toggle('active', isDarkMode);
+            
+            // Guardar preferencia
+            localStorage.setItem('darkMode', isDarkMode);
+        }
+
+        function generateSuperPrompt() {
+            const originalPrompt = document.getElementById('originalPrompt').value.trim();
+            if (!originalPrompt) {
+                alert('Por favor, escribe tu prompt original primero.');
+                return;
+            }
+
+            const aiModel = document.getElementById('aiModel').value;
+            const outputFormat = document.getElementById('outputFormat').value;
+            const complexity = parseInt(document.getElementById('complexitySlider').value);
+            const detail = parseInt(document.getElementById('detailSlider').value);
+
+            const superPrompt = buildSuperPrompt({
+                originalPrompt,
+                category: selectedCategory,
+                aiModel,
+                outputFormat,
+                complexity,
+                detail
+            });
+
+            displaySuperPrompt(superPrompt);
+        }
+
+        function buildSuperPrompt(config) {
+            const template = categoryTemplates[config.category];
+            let prompt = [];
+
+            // Header del prompt
+            prompt.push('# INSTRUCCIONES PARA IA - SUPER PROMPT');
+            prompt.push('');
+
+            // Definición de rol
+            prompt.push('## 🎭 ROL Y ESPECIALIZACIÓN');
+            prompt.push(`Actúa como un **${template.role}** ${template.description}.`);
+            prompt.push(`Nivel de expertise requerido: ${config.complexity}/10`);
+            prompt.push(`Nivel de detalle esperado: ${config.detail}/10`);
+            prompt.push(`Optimizado para: ${getAIModelName(config.aiModel)}`);
+            prompt.push('');
+
+            // Contexto y objetivo
+            prompt.push('## 🎯 CONTEXTO Y OBJETIVO PRINCIPAL');
+            prompt.push(`**TAREA PRINCIPAL:** ${config.originalPrompt}`);
+            prompt.push('');
+            prompt.push('**OBJETIVO:** Generar una respuesta completa, precisa y de alta calidad que supere las expectativas del usuario.');
+            prompt.push('');
+
+            // Metodología específica
+            prompt.push('## 📋 METODOLOGÍA DE TRABAJO');
+            template.instructions.forEach((instruction, index) => {
+                prompt.push(`${index + 1}. ${instruction}`);
+            });
+            prompt.push('');
+
+            // Formato de salida
+            prompt.push('## 📝 FORMATO DE RESPUESTA REQUERIDO');
+            prompt.push(getOutputFormatInstructions(config.outputFormat));
+            prompt.push('');
+
+            // Restricciones de calidad
+            prompt.push('## ✅ CRITERIOS DE CALIDAD');
+            prompt.push('Asegúrate de que tu respuesta:');
+            prompt.push('- ✓ Aborde completamente la solicitud original');
+            prompt.push('- ✓ Mantenga coherencia y fluidez en todo el contenido');
+            prompt.push('- ✓ Proporcione valor práctico y accionable');
+            prompt.push('- ✓ Esté estructurada de manera clara y lógica');
+            if (config.detail >= 7) {
+                prompt.push('- ✓ Incluya ejemplos concretos y casos prácticos');
+                prompt.push('- ✓ Proporcione contexto y trasfondo relevante');
+            }
+            if (config.complexity >= 7) {
+                prompt.push('- ✓ Demuestre conocimiento profundo del tema');
+                prompt.push('- ✓ Considere múltiples perspectivas y enfoques');
+            }
+            prompt.push('');
+
+            // Restricciones
+            prompt.push('## 🚫 RESTRICCIONES IMPORTANTES');
+            prompt.push('- Mantén la precisión factual en todo momento');
+            prompt.push('- Evita información desactualizada o especulativa');
+            prompt.push('- No incluyas contenido inapropiado o sesgado');
+            if (config.complexity <= 5) {
+                prompt.push('- Utiliza un lenguaje accesible y fácil de entender');
+            }
+            prompt.push('');
+
+            // Llamada a la acción final
+            prompt.push('## 🚀 EJECUTA AHORA');
+            prompt.push(`Con base en todas las instrucciones anteriores, procede a completar la siguiente tarea:`);
+            prompt.push('');
+            prompt.push(`**"${config.originalPrompt}"**`);
+
+            return prompt.join('\n');
+        }
+
+        function getAIModelName(model) {
+            const names = {
+                'chatgpt': 'ChatGPT (OpenAI)',
+                'gemini': 'Gemini (Google)',
+                'claude': 'Claude (Anthropic)',
+                'copilot': 'Microsoft Copilot',
+                'general': 'IA Universal'
+            };
+            return names[model] || names.general;
+        }
+
+        function getOutputFormatInstructions(format) {
+            const formats = {
+                'detailed': 'Proporciona una respuesta narrativa detallada con párrafos bien estructurados, introducción, desarrollo y conclusiones claras.',
+                'stepbystep': 'Estructura tu respuesta como una guía paso a paso numerada, con cada paso claramente definido y accionable.',
+                'list': 'Organiza la información en listas claras con puntos principales, sub-puntos y categorías bien definidas.',
+                'table': 'Cuando sea apropiado, presenta la información en formato de tabla con headers claros y datos organizados.',
+                'code': 'Incluye bloques de código, ejemplos técnicos y snippets formateados apropiadamente cuando sea relevante.',
+                'creative': 'Utiliza un formato narrativo creativo con elementos de storytelling, metáforas y presentación engaging.'
+            };
+            return formats[format] || formats.detailed;
+        }
+
+        function displaySuperPrompt(superPrompt) {
+            // Ocultar placeholder y mostrar contenido
+            document.getElementById('outputPlaceholder').style.display = 'none';
+            document.getElementById('outputContent').style.display = 'block';
+
+            // Mostrar el prompt
+            document.getElementById('generatedPrompt').textContent = superPrompt;
+
+            // Calcular estadísticas
+            const wordCount = superPrompt.split(/\s+/).filter(word => word.length > 0).length;
+            const charCount = superPrompt.length;
+
+            document.getElementById('wordCount').textContent = wordCount;
+            document.getElementById('charCount').textContent = charCount;
+
+            // Scroll suave al resultado
+            document.querySelector('.side-panel').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'start' 
+            });
+        }
+
+        function copyToClipboard() {
+            const generatedPrompt = document.getElementById('generatedPrompt').textContent;
+            navigator.clipboard.writeText(generatedPrompt).then(() => {
+                // Feedback visual
+                const btn = document.querySelector('.action-btn.primary');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span>✅</span>¡Copiado!';
+                btn.style.background = '#10B981';
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '#6B46C1';
+                }, 2000);
+            }).catch(() => {
+                alert('No se pudo copiar al portapapeles');
+            });
+        }
+
+        function downloadPrompt() {
+            const generatedPrompt = document.getElementById('generatedPrompt').textContent;
+            const blob = new Blob([generatedPrompt], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `super_prompt_${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Cargar preferencia de modo oscuro
+            const savedDarkMode = localStorage.getItem('darkMode') === 'true';
+            if (savedDarkMode) {
+                toggleDarkMode();
+            }
+
+            // Ejemplo por defecto
+            document.getElementById('originalPrompt').placeholder = 'Ejemplo: Escribe un plan de marketing digital para una startup de tecnología...';
+        });
+    </script>
+</body>
+</html>
